@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Bloc Ops — Rue Atomique</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ===== MENU PRINCIPAL ===== -->
+<div id="menu" class="overlay">
+  <a href="/" style="display:inline-block;margin-bottom:8px;font-size:13px;opacity:.6;color:inherit;text-decoration:none;">⟵ Menu</a>
+  <h1>BLOC OPS</h1>
+  <p class="sub">Rue Atomique — Match à mort par équipe · Premier à 20</p>
+  <div class="weapons" id="menuWeapons"></div>
+  <p class="sub small">🔫 Secondaire pour tous : <b>Deagle</b> — 70 dégâts (140 tête) · 7 balles · coup par coup (touche 2)</p>
+  <div class="opts">
+    <label for="sens">Sensibilité visée</label>
+    <input type="range" id="sens" min="0.3" max="2" step="0.05" value="1">
+    <span id="sensVal">×1.00</span>
+    <button id="btn-sound">🔊 Son activé</button>
+  </div>
+  <div class="modes">
+    <button id="btn-start">🤖 SOLO — contre les bots</button>
+    <div class="mp">
+      <input id="pname" maxlength="14" placeholder="Ton pseudo" autocomplete="off">
+      <button id="btn-create">🌐 Créer une partie privée</button>
+      <div class="joinrow">
+        <input id="jcode" maxlength="4" placeholder="CODE" autocomplete="off">
+        <button id="btn-join">Rejoindre</button>
+      </div>
+    </div>
+    <p id="mpMsg" class="mpmsg"></p>
+  </div>
+  <p class="help">PC : ZQSD/WASD bouger · Souris viser · Clic tirer · Clic droit viser (ADS) · R recharger · 1 principale / 2 Deagle (ou molette) · B équipement · G grenade · Espace sauter · Maj se baisser · Verr Maj sprinter · Tab tableau des scores · M couper le son<br>
+  Mobile : joystick gauche bouger (à fond = sprint) · joystick droit viser · boutons TIR / SAUT / R / ADS / ARME / 🧨 / 🎒 · tap sur le score = tableau<br>
+  Killstreaks : 3 éliminations = UAV (radar) · 5 = RUSH (vitesse + rechargement)</p>
+</div>
+
+<!-- ===== HUD ===== -->
+<div id="hud" class="hidden">
+  <div id="scores">
+    <span class="pill blue">Bleus <b id="scoreBlue">0</b></span>
+    <span class="goal">🏆 20</span>
+    <span class="pill red"><b id="scoreRed">0</b> Rouges</span>
+  </div>
+  <div id="killfeed"></div>
+  <div id="crosshair"><div class="dot"></div></div>
+  <svg id="reloadRing" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/></svg>
+  <div id="hitmarker">✕</div>
+  <div id="dmgdir"><div class="wedge"></div></div>
+  <div id="kd">☠ <b id="kdNum">0 / 0</b></div>
+  <canvas id="radar" width="148" height="148"></canvas>
+  <div id="streakMsg"></div>
+  <div id="killMsg"></div>
+  <div id="scoreboard" class="hidden">
+    <h3>Tableau des scores</h3>
+    <div class="cols">
+      <table id="sbBlue"></table>
+      <table id="sbRed"></table>
+    </div>
+  </div>
+  <div id="hpwrap"><div id="hpbar"></div><span id="hpnum">200</span></div>
+  <div id="ammo"><div id="weaponName">Fusil d'assaut</div><b id="ammoNum">25</b><span> / ∞</span><div id="reloadTxt">RECHARGEMENT…</div><div id="reloadWrap"><div id="reloadBar"></div></div><div id="nades">🧨 ×2</div></div>
+  <div id="protection">🛡 Protection de spawn</div>
+  <div id="damageFlash"></div>
+  <div id="scope"><div class="hline"></div><div class="vline"></div></div>
+  <div id="deathOverlay"><div>💀 Éliminé</div><div id="deathBy"></div><div id="respawnTxt">Réapparition dans 3…</div></div>
+  <div id="killcamUI"><div id="killcamTag">🎥 KILLCAM</div><div id="killcamInfo"></div><div id="killcamHint">Espace ou Tir — passer</div></div>
+</div>
+
+<!-- ===== CONTRÔLES MOBILE ===== -->
+<div id="mobile" class="hidden">
+  <div id="stick-move" class="stick"><div class="knob"></div></div>
+  <div id="stick-look" class="stick"><div class="knob"></div></div>
+  <button id="btn-fire">TIR</button>
+  <button id="btn-ads">ADS</button>
+  <button id="btn-jump">SAUT</button>
+  <button id="btn-reload">R</button>
+  <button id="btn-nade">🧨</button>
+  <button id="btn-weapon">AR</button>
+  <button id="btn-loadout">🎒</button>
+</div>
+
+<!-- ===== ÉQUIPEMENT EN JEU (touche B / bouton 🎒) ===== -->
+<div id="loadout" class="overlay hidden">
+  <h2>🎒 Équipement</h2>
+  <p class="sub">Choisis ton arme principale — appliquée à ta prochaine réapparition.<br>
+  Secondaire : <b>Deagle</b> (touche 2, molette ou bouton ARME pour basculer)</p>
+  <div class="weapons" id="loadoutWeapons"></div>
+  <p id="loadoutMsg" class="mpmsg"></p>
+  <button id="btn-loadout-close">✔ REPRENDRE (B)</button>
+</div>
+
+<!-- ===== LOBBY (partie privée en ligne) ===== -->
+<div id="lobby" class="overlay hidden">
+  <h2>Partie privée</h2>
+  <div class="codebox">Code du salon<b id="roomCode">····</b></div>
+  <p class="sub">Tes amis se connectent au même serveur et entrent ce code.</p>
+  <div class="lobbycols">
+    <div><h3 class="tblue">Bleus</h3><ul id="lobbyBlue"></ul></div>
+    <div><h3 class="tred">Rouges</h3><ul id="lobbyRed"></ul></div>
+  </div>
+  <button id="btn-launch" class="hidden">LANCER LA PARTIE</button>
+  <p id="lobbyWait" class="sub">En attente du lancement par l'hôte…</p>
+  <button id="btn-leave">← Quitter le salon</button>
+</div>
+
+<!-- ===== PAUSE / REPRISE (PC) ===== -->
+<div id="resume" class="overlay hidden">
+  <h2>Jeu en pause</h2>
+  <button id="btn-resume">Cliquer pour reprendre</button>
+  <button id="btn-quit">Quitter la partie</button>
+</div>
+
+<!-- ===== FIN DE PARTIE ===== -->
+<div id="winOverlay" class="overlay hidden">
+  <h1 id="winTitle">Victoire !</h1>
+  <p id="winScore"></p>
+  <button id="btn-replay">REJOUER</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/map.js"></script>
+<script src="js/net.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>🎮 elfuego — choisis ton jeu</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(circle at 50% -10%, #16233a, #060a12 70%);
+    color: #f2f5f2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+    gap: 28px;
+  }
+  h1 { font-size: 32px; letter-spacing: 1px; text-align: center; }
+  h1 span { color: #ffd23f; }
+  .subtitle { opacity: .65; font-size: 15px; text-align: center; margin-top: -14px; }
+
+  .games {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    justify-content: center;
+    width: 100%;
+    max-width: 860px;
+  }
+
+  a.card {
+    flex: 1 1 320px;
+    max-width: 380px;
+    text-decoration: none;
+    color: inherit;
+    border-radius: 20px;
+    padding: 28px 26px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  a.card:hover, a.card:focus-visible {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+  }
+  a.card:active { transform: translateY(-1px); }
+
+  .card.foot {
+    background: linear-gradient(160deg, rgba(47,143,70,.35), rgba(13,27,18,.9));
+  }
+  .card.foot:hover { border-color: #38b24a; }
+
+  .card.tir {
+    background: linear-gradient(160deg, rgba(46,109,246,.30), rgba(8,10,16,.92));
+  }
+  .card.tir:hover { border-color: #2e6df6; }
+
+  .card .icon { font-size: 44px; }
+  .card h2 { font-size: 22px; }
+  .card p.desc { opacity: .75; font-size: 14px; line-height: 1.5; }
+  .card .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .card .tag {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+    padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,0.1);
+  }
+  .card.foot .tag.team { background: rgba(46,134,255,.25); }
+  .card.foot .tag.team2 { background: rgba(255,77,77,.25); }
+  .card.tir .tag.team { background: rgba(46,109,246,.3); }
+  .card.tir .tag.team2 { background: rgba(255,138,138,.25); }
+
+  .card .play { align-self: flex-start; margin-top: 8px; font-weight: 700; font-size: 14px; color: #ffd23f; }
+
+  footer { opacity: .4; font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>🎮 <span>elfuego</span></h1>
+  <p class="subtitle">Choisis ton jeu — l'équipe se choisit ensuite dans le salon</p>
+
+  <div class="games">
+    <a class="card foot" href="/foot/">
+      <div class="icon">⚽</div>
+      <h2>elfutbolistico</h2>
+      <p class="desc">Foot multijoueur en 3D. Crée un salon ou rejoins avec un code, puis choisis ton équipe (A ou B) avant le coup d'envoi.</p>
+      <div class="tags">
+        <span class="tag team">Équipe A</span>
+        <span class="tag team2">Équipe B</span>
+        <span class="tag">Multijoueur</span>
+      </div>
+      <div class="play">Jouer →</div>
+    </a>
+
+    <a class="card tir" href="/tir/">
+      <div class="icon">🔫</div>
+      <h2>Bloc Ops</h2>
+      <p class="desc">FPS en équipes, solo contre bots ou en ligne via un salon privé. Choisis ton équipe (Bleus ou Rouges) dans le salon.</p>
+      <div class="tags">
+        <span class="tag team">Bleus</span>
+        <span class="tag team2">Rouges</span>
+        <span class="tag">Solo ou multijoueur</span>
+      </div>
+      <div class="play">Jouer →</div>
+    </a>
+  </div>
+
+  <footer>elfuego — fusion de elfutbolistico &amp; Bloc Ops</footer>
+</body>
+</html>
