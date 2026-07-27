@@ -24,6 +24,15 @@
   h1 span { color: #ffd23f; }
   .subtitle { opacity: .65; font-size: 15px; text-align: center; margin-top: -14px; }
 
+  .view { display: flex; flex-direction: column; align-items: center; gap: 28px; width: 100%; }
+  .view.hidden { display: none; }
+
+  .backlink {
+    align-self: flex-start; background: none; border: none; color: #f2f5f2;
+    opacity: .6; font-size: 14px; cursor: pointer; padding: 6px 0;
+  }
+  .backlink:hover { opacity: 1; }
+
   .games {
     display: flex;
     flex-wrap: wrap;
@@ -33,7 +42,7 @@
     max-width: 860px;
   }
 
-  a.card {
+  a.card, button.card {
     flex: 1 1 320px;
     max-width: 380px;
     text-decoration: none;
@@ -47,22 +56,36 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
   }
-  a.card:hover, a.card:focus-visible {
+  a.card:hover, a.card:focus-visible, button.card:hover, button.card:focus-visible {
     transform: translateY(-4px);
     box-shadow: 0 18px 40px rgba(0,0,0,0.45);
   }
-  a.card:active { transform: translateY(-1px); }
+  a.card:active, button.card:active { transform: translateY(-1px); }
 
-  .card.foot {
-    background: linear-gradient(160deg, rgba(47,143,70,.35), rgba(13,27,18,.9));
-  }
+  .card.foot { background: linear-gradient(160deg, rgba(47,143,70,.35), rgba(13,27,18,.9)); }
   .card.foot:hover { border-color: #38b24a; }
-
-  .card.tir {
-    background: linear-gradient(160deg, rgba(46,109,246,.30), rgba(8,10,16,.92));
-  }
+  .card.tir { background: linear-gradient(160deg, rgba(46,109,246,.30), rgba(8,10,16,.92)); }
   .card.tir:hover { border-color: #2e6df6; }
+  .card.colorhunt { background: linear-gradient(160deg, rgba(124,92,255,.30), rgba(10,10,15,.92)); }
+  .card.colorhunt:hover { border-color: #7c5cff; }
+  .card.colorhunt .tag.team { background: rgba(124,92,255,.3); }
+  .card.racing { background: linear-gradient(160deg, rgba(74,222,128,.30), rgba(8,16,10,.92)); }
+  .card.racing:hover { border-color: #4ade80; }
+  .card.racing .tag.team { background: rgba(74,222,128,.3); }
+  .card.tanks { background: linear-gradient(160deg, rgba(255,138,61,.30), rgba(16,10,8,.92)); }
+  .card.tanks:hover { border-color: #ff8a3d; }
+  .card.tanks .tag.team { background: rgba(255,138,61,.3); }
+  .card.sumo { background: linear-gradient(160deg, rgba(255,77,77,.30), rgba(16,8,8,.92)); }
+  .card.sumo:hover { border-color: #ff4d4d; }
+  .card.sumo .tag.team { background: rgba(255,77,77,.3); }
+  .card.solo { background: linear-gradient(160deg, rgba(120,140,160,.28), rgba(10,12,16,.92)); }
+  .card.solo:hover { border-color: #9fb2c8; }
+  .card.multi { background: linear-gradient(160deg, rgba(255,210,63,.28), rgba(16,13,8,.92)); }
+  .card.multi:hover { border-color: #ffd23f; }
 
   .card .icon { font-size: 44px; }
   .card h2 { font-size: 22px; }
@@ -76,42 +99,441 @@
   .card.foot .tag.team2 { background: rgba(255,77,77,.25); }
   .card.tir .tag.team { background: rgba(46,109,246,.3); }
   .card.tir .tag.team2 { background: rgba(255,138,138,.25); }
-
   .card .play { align-self: flex-start; margin-top: 8px; font-weight: 700; font-size: 14px; color: #ffd23f; }
 
   footer { opacity: .4; font-size: 12px; text-align: center; }
+
+  /* ---- Multijoueur : entrée, salon d'attente, score ---- */
+  .entry-card, .party-card {
+    display: flex; flex-direction: column; gap: 14px;
+    width: 100%; max-width: 420px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px; padding: 26px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; opacity: .85; }
+  .field input {
+    font-family: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.3); color: #f2f5f2;
+  }
+  .field input:focus { outline: none; border-color: #ffd23f; }
+  .btn {
+    font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+    padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08); color: #f2f5f2; transition: border-color .15s, background .15s;
+  }
+  .btn:hover { border-color: rgba(255,255,255,0.4); }
+  .btn.primary { background: #ffd23f; color: #16150a; border-color: #ffd23f; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.small { padding: 6px 10px; font-size: 12px; }
+  .divider { text-align: center; opacity: .5; font-size: 12px; }
+  .error { color: #ff6b6b; font-size: 13px; }
+
+  .party-header {
+    display: flex; justify-content: space-between; align-items: center;
+    width: 100%; max-width: 640px;
+  }
+  .party-code { font-size: 15px; opacity: .85; }
+  .party-code b { color: #ffd23f; letter-spacing: 2px; font-size: 18px; }
+
+  .score-bar {
+    display: flex; align-items: center; gap: 14px; font-size: 20px; font-weight: 700;
+    background: rgba(255,255,255,0.06); border-radius: 999px; padding: 10px 24px;
+  }
+  .score-bar .score-a b, .score-bar .score-b b { color: #ffd23f; font-size: 26px; }
+  .score-sep { opacity: .4; }
+
+  .teams {
+    display: flex; gap: 18px; width: 100%; max-width: 640px; flex-wrap: wrap;
+  }
+  .team-col {
+    flex: 1 1 260px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .team-col.team-a { border-top: 3px solid #2e6df6; }
+  .team-col.team-b { border-top: 3px solid #ff4d4d; }
+  .team-col h3 { font-size: 15px; }
+  .team-col ul { list-style: none; display: flex; flex-direction: column; gap: 6px; min-height: 24px; }
+  .team-col li { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .team-col li .badge { font-size: 10px; background: rgba(255,210,63,.25); color: #ffd23f; padding: 2px 6px; border-radius: 999px; }
+  .team-col li .off { opacity: .4; font-size: 11px; }
+
+  #host-controls, #waiting-msg, #inGame-panel, #finished-banner {
+    width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 14px; align-items: center;
+  }
+  .mode-pick { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .mode-btn.active { border-color: #ffd23f; background: rgba(255,210,63,.15); }
+  #freepick-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  #freepick-grid button { min-width: 140px; }
+  #waiting-msg, .dim { opacity: .6; font-size: 14px; text-align: center; }
+  #finished-banner { font-size: 18px; font-weight: 700; color: #ffd23f; text-align: center; }
 </style>
 </head>
 <body>
-  <h1>🎮 <span>elfuego</span></h1>
-  <p class="subtitle">Choisis ton jeu — l'équipe se choisit ensuite dans le salon</p>
+  <!-- Choix du mode -->
+  <section id="view-mode" class="view">
+    <h1>🎮 <span>elfuego</span></h1>
+    <p class="subtitle">Solo pour tester, ou une partie en ligne entre équipes</p>
+    <div class="games">
+      <button class="card solo" id="btn-solo">
+        <div class="icon">🕹️</div>
+        <h2>Solo</h2>
+        <p class="desc">Joue à n'importe quel jeu tout seul, pratique pour tester ou s'entraîner.</p>
+        <div class="play">Choisir un jeu →</div>
+      </button>
+      <button class="card multi" id="btn-multi">
+        <div class="icon">🌐</div>
+        <h2>Multijoueur</h2>
+        <p class="desc">Crée ou rejoins un salon, choisis ton équipe, puis enchaîne les jeux en tournoi aléatoire ou en choix libre.</p>
+        <div class="play">Créer / rejoindre →</div>
+      </button>
+    </div>
+  </section>
 
-  <div class="games">
-    <a class="card foot" href="/foot/">
-      <div class="icon">⚽</div>
-      <h2>elfutbolistico</h2>
-      <p class="desc">Foot multijoueur en 3D. Crée un salon ou rejoins avec un code, puis choisis ton équipe (A ou B) avant le coup d'envoi.</p>
-      <div class="tags">
-        <span class="tag team">Équipe A</span>
-        <span class="tag team2">Équipe B</span>
-        <span class="tag">Multijoueur</span>
+  <!-- Grille solo (inchangée) -->
+  <section id="view-solo" class="view hidden">
+    <button class="backlink" id="solo-back">← Retour</button>
+    <h1>🎮 <span>elfuego</span></h1>
+    <p class="subtitle">Choisis ton jeu — l'équipe se choisit ensuite dans le salon</p>
+
+    <div class="games">
+      <a class="card foot" href="/foot/">
+        <div class="icon">⚽</div>
+        <h2>elfutbolistico</h2>
+        <p class="desc">Foot multijoueur en 3D. Crée un salon ou rejoins avec un code, puis choisis ton équipe (A ou B) avant le coup d'envoi.</p>
+        <div class="tags">
+          <span class="tag team">Équipe A</span>
+          <span class="tag team2">Équipe B</span>
+          <span class="tag">Multijoueur</span>
+        </div>
+        <div class="play">Jouer →</div>
+      </a>
+
+      <a class="card tir" href="/tir/">
+        <div class="icon">🔫</div>
+        <h2>Bloc Ops</h2>
+        <p class="desc">FPS en équipes, solo contre bots ou en ligne via un salon privé. Choisis ton équipe (Bleus ou Rouges) dans le salon.</p>
+        <div class="tags">
+          <span class="tag team">Bleus</span>
+          <span class="tag team2">Rouges</span>
+          <span class="tag">Solo ou multijoueur</span>
+        </div>
+        <div class="play">Jouer →</div>
+      </a>
+
+      <a class="card colorhunt" href="/colorhunt/">
+        <div class="icon">🎨</div>
+        <h2>Color Hunt</h2>
+        <p class="desc">Une couleur apparaît : trouve un objet de cette teinte autour de toi et prends-le en photo. Score basé sur la précision de la couleur, en solo, 5 manches.</p>
+        <div class="tags">
+          <span class="tag team">Solo</span>
+          <span class="tag">Caméra</span>
+        </div>
+        <div class="play">Jouer →</div>
+      </a>
+
+      <a class="card racing" href="/racing/">
+        <div class="icon">🏎️</div>
+        <h2>El Muerto Racing</h2>
+        <p class="desc">La voiture accélère seule, à toi de tourner le volant. Choisis un circuit, évite les obstacles et boucle 3 tours contre 3 adversaires.</p>
+        <div class="tags">
+          <span class="tag team">Solo</span>
+          <span class="tag">3 tours</span>
+        </div>
+        <div class="play">Jouer →</div>
+      </a>
+
+      <a class="card tanks" href="/tanks/">
+        <div class="icon">💥</div>
+        <h2>El Muerto Tanks</h2>
+        <p class="desc">Arène 2D, contrôle à un bouton : ton char tourne en continu, un tap tire et inverse le sens, un appui maintenu avance tout droit. Contre des bots.</p>
+        <div class="tags">
+          <span class="tag team">Solo vs bots</span>
+          <span class="tag">1 bouton</span>
+        </div>
+        <div class="play">Jouer →</div>
+      </a>
+
+      <a class="card sumo" href="/sumo/">
+        <div class="icon">🤼</div>
+        <h2>El Muerto Sumo</h2>
+        <p class="desc">Push Battle dans une arène circulaire, contrôle à un bouton. Fonce pour pousser les autres hors du cercle. Dernier debout gagne. Contre des bots.</p>
+        <div class="tags">
+          <span class="tag team">Solo vs bots</span>
+          <span class="tag">1 bouton</span>
+        </div>
+        <div class="play">Jouer →</div>
+      </a>
+    </div>
+    <footer>elfuego — fusion de elfutbolistico, Bloc Ops, Color Hunt, Racing, Tanks &amp; Sumo</footer>
+  </section>
+
+  <!-- Multijoueur : créer / rejoindre -->
+  <section id="view-entry" class="view hidden">
+    <button class="backlink" id="entry-back">← Retour</button>
+    <h1>🌐 <span>Multijoueur</span></h1>
+    <div class="entry-card">
+      <label class="field">Ton pseudo
+        <input id="entry-name" maxlength="20" placeholder="Joueur" autocomplete="off">
+      </label>
+      <button class="btn primary" id="entry-create">Créer une party</button>
+      <div class="divider">ou</div>
+      <label class="field">Code du salon
+        <input id="entry-code" maxlength="5" placeholder="ABCDE" autocomplete="off" style="text-transform:uppercase">
+      </label>
+      <button class="btn" id="entry-join">Rejoindre</button>
+      <p class="error hidden" id="entry-error"></p>
+    </div>
+  </section>
+
+  <!-- Salon de la party -->
+  <section id="view-party" class="view hidden">
+    <div class="party-header">
+      <div class="party-code">Salon : <b id="party-code-label">—</b></div>
+      <button class="btn small" id="party-leave">Quitter</button>
+    </div>
+
+    <div class="score-bar hidden" id="score-bar">
+      <span class="score-a">Équipe A <b id="score-a-val">0</b></span>
+      <span class="score-sep">—</span>
+      <span class="score-b"><b id="score-b-val">0</b> Équipe B</span>
+    </div>
+
+    <div class="teams">
+      <div class="team-col team-a">
+        <h3>🔵 Équipe A</h3>
+        <ul id="team-a-list"></ul>
+        <button class="btn team-btn" data-team="A">Rejoindre l'équipe A</button>
       </div>
-      <div class="play">Jouer →</div>
-    </a>
-
-    <a class="card tir" href="/tir/">
-      <div class="icon">🔫</div>
-      <h2>Bloc Ops</h2>
-      <p class="desc">FPS en équipes, solo contre bots ou en ligne via un salon privé. Choisis ton équipe (Bleus ou Rouges) dans le salon.</p>
-      <div class="tags">
-        <span class="tag team">Bleus</span>
-        <span class="tag team2">Rouges</span>
-        <span class="tag">Solo ou multijoueur</span>
+      <div class="team-col team-b">
+        <h3>🔴 Équipe B</h3>
+        <ul id="team-b-list"></ul>
+        <button class="btn team-btn" data-team="B">Rejoindre l'équipe B</button>
       </div>
-      <div class="play">Jouer →</div>
-    </a>
-  </div>
+    </div>
 
-  <footer>elfuego — fusion de elfutbolistico &amp; Bloc Ops</footer>
+    <div id="host-controls" class="hidden">
+      <div class="mode-pick">
+        <button class="btn mode-btn" data-mode="tournament">🎲 Tournoi aléatoire (premier à 5)</button>
+        <button class="btn mode-btn" data-mode="freepick">🎯 Choix libre</button>
+      </div>
+      <div id="freepick-grid" class="hidden"></div>
+      <button class="btn primary hidden" id="start-round-btn">Démarrer la manche</button>
+    </div>
+
+    <p id="waiting-msg" class="hidden">En attente de l'hôte…</p>
+
+    <div id="inGame-panel" class="hidden">
+      <p>Manche en cours : <b id="ingame-label"></b></p>
+      <p class="dim">Redirection vers le jeu…</p>
+    </div>
+
+    <div id="finished-banner" class="hidden"></div>
+  </section>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // ------------------------------------------------------------------
+    // Navigation entre les vues
+    // ------------------------------------------------------------------
+    const views = {
+      mode: document.getElementById('view-mode'),
+      solo: document.getElementById('view-solo'),
+      entry: document.getElementById('view-entry'),
+      party: document.getElementById('view-party'),
+    };
+    function showView(name) {
+      Object.values(views).forEach((v) => v.classList.add('hidden'));
+      views[name].classList.remove('hidden');
+    }
+
+    document.getElementById('btn-solo').addEventListener('click', () => showView('solo'));
+    document.getElementById('solo-back').addEventListener('click', () => showView('mode'));
+    document.getElementById('btn-multi').addEventListener('click', () => showView('entry'));
+    document.getElementById('entry-back').addEventListener('click', () => showView('mode'));
+
+    // ------------------------------------------------------------------
+    // Client party (Socket.io, namespace /party)
+    // ------------------------------------------------------------------
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    const socket = io('/party');
+    let myPid = localStorage.getItem('party_pid') || null;
+    let myCode = null;
+    let lastState = null;
+
+    function nameInput() { return document.getElementById('entry-name'); }
+    function savedName() { return localStorage.getItem('party_name') || ''; }
+
+    nameInput().value = savedName();
+
+    function setUrlParams(code, pid, name) {
+      const url = new URL(location.href);
+      url.searchParams.set('room', code);
+      url.searchParams.set('pid', pid);
+      url.searchParams.set('name', name);
+      history.replaceState(null, '', url.toString());
+    }
+
+    document.getElementById('entry-create').addEventListener('click', () => {
+      const name = nameInput().value.trim() || 'Joueur';
+      localStorage.setItem('party_name', name);
+      socket.emit('createParty', { name }, (res) => {
+        if (!res || !res.ok) return showEntryError('Impossible de créer le salon.');
+        onJoined(res.code, res.pid, name);
+      });
+    });
+
+    document.getElementById('entry-join').addEventListener('click', () => {
+      const name = nameInput().value.trim() || 'Joueur';
+      const code = document.getElementById('entry-code').value.trim().toUpperCase();
+      if (!code) return showEntryError('Entre un code de salon.');
+      localStorage.setItem('party_name', name);
+      socket.emit('joinParty', { code, pid: myPid, name }, (res) => {
+        if (!res || !res.ok) return showEntryError(res && res.error || 'Salon introuvable.');
+        onJoined(res.code, res.pid, name);
+      });
+    });
+
+    function showEntryError(msg) {
+      const el = document.getElementById('entry-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function onJoined(code, pid, name) {
+      myCode = code; myPid = pid;
+      localStorage.setItem('party_pid', pid);
+      setUrlParams(code, pid, name);
+      document.getElementById('party-code-label').textContent = code;
+      showView('party');
+    }
+
+    document.getElementById('party-leave').addEventListener('click', () => {
+      socket.emit('leaveParty');
+      myCode = null;
+      const url = new URL(location.href);
+      url.searchParams.delete('room'); url.searchParams.delete('pid'); url.searchParams.delete('name');
+      history.replaceState(null, '', url.toString());
+      showView('mode');
+    });
+
+    document.querySelectorAll('.team-btn').forEach((btn) => {
+      btn.addEventListener('click', () => socket.emit('chooseTeam', { team: btn.dataset.team }));
+    });
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => socket.emit('setMode', { mode: btn.dataset.mode }));
+    });
+
+    document.getElementById('start-round-btn').addEventListener('click', () => {
+      if (lastState && lastState.mode === 'freepick') return; // le choix se fait via la grille
+      socket.emit('startRound', {});
+    });
+
+    // Rejoint automatiquement si l'URL contient déjà ?room=&pid=&name=
+    // (retour d'un jeu vers le hub, ou lien direct partagé).
+    (function autoResume() {
+      const p = new URLSearchParams(location.search);
+      const room = p.get('room'), pid = p.get('pid'), name = p.get('name');
+      if (!room) return;
+      if (pid) myPid = pid;
+      if (name) { nameInput().value = name; localStorage.setItem('party_name', name); }
+      socket.emit('joinParty', { code: room, pid: myPid, name: name || savedName() || 'Joueur' }, (res) => {
+        if (res && res.ok) onJoined(res.code, res.pid, name || savedName() || 'Joueur');
+      });
+    })();
+
+    // ------------------------------------------------------------------
+    // Rendu de l'état de la party
+    // ------------------------------------------------------------------
+    socket.on('partyState', (state) => {
+      lastState = state;
+      renderParty(state);
+    });
+
+    socket.on('roundResult', ({ gameId, winnerTeam, score, finished }) => {
+      const g = lastState.games.find((x) => x.id === gameId);
+      const label = g ? g.label : gameId;
+      const winnerLabel = winnerTeam === 'A' ? 'Équipe A' : winnerTeam === 'B' ? 'Équipe B' : 'Personne';
+      const banner = document.getElementById('finished-banner');
+      if (finished) {
+        banner.textContent = `🏆 ${winnerLabel} remporte le tournoi ! (${score.A} — ${score.B})`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.textContent = `${label} : ${winnerLabel} marque un point ! (${score.A} — ${score.B})`;
+        banner.classList.remove('hidden');
+        setTimeout(() => banner.classList.add('hidden'), 5000);
+      }
+    });
+
+    function renderParty(state) {
+      const isHost = state.hostPid === myPid;
+
+      document.getElementById('score-bar').classList.toggle('hidden', !state.mode);
+      document.getElementById('score-a-val').textContent = state.score.A;
+      document.getElementById('score-b-val').textContent = state.score.B;
+
+      const listA = document.getElementById('team-a-list');
+      const listB = document.getElementById('team-b-list');
+      listA.innerHTML = ''; listB.innerHTML = '';
+      state.members.forEach((m) => {
+        const li = document.createElement('li');
+        li.innerHTML = `${escapeHtml(m.name)}${m.pid === myPid ? ' (toi)' : ''}` +
+          (m.host ? '<span class="badge">Hôte</span>' : '') +
+          (m.connected ? '' : '<span class="off">hors-ligne</span>');
+        if (m.team === 'A') listA.appendChild(li);
+        else if (m.team === 'B') listB.appendChild(li);
+      });
+
+      const hostControls = document.getElementById('host-controls');
+      const waitingMsg = document.getElementById('waiting-msg');
+      const inGamePanel = document.getElementById('inGame-panel');
+
+      hostControls.classList.toggle('hidden', !isHost || state.state !== 'lobby');
+      waitingMsg.classList.toggle('hidden', isHost || state.state !== 'lobby');
+      inGamePanel.classList.toggle('hidden', state.state !== 'inGame');
+
+      if (isHost && state.state === 'lobby') {
+        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+        const teams = state.members.map((m) => m.team);
+        const readyToStart = state.mode && teams.includes('A') && teams.includes('B');
+        const startBtn = document.getElementById('start-round-btn');
+        const freepickGrid = document.getElementById('freepick-grid');
+
+        if (state.mode === 'freepick') {
+          startBtn.classList.add('hidden');
+          freepickGrid.classList.toggle('hidden', !readyToStart);
+          if (readyToStart && freepickGrid.childElementCount === 0) {
+            state.games.forEach((g) => {
+              const b = document.createElement('button');
+              b.className = 'btn'; b.textContent = g.label;
+              b.addEventListener('click', () => socket.emit('startRound', { gameId: g.id }));
+              freepickGrid.appendChild(b);
+            });
+          }
+        } else {
+          freepickGrid.classList.add('hidden');
+          freepickGrid.innerHTML = '';
+          startBtn.classList.toggle('hidden', !readyToStart);
+          startBtn.textContent = state.lastGame ? 'Manche suivante' : 'Démarrer la manche';
+        }
+      }
+
+      if (state.state === 'inGame') {
+        const g = state.games.find((x) => x.id === state.currentGame);
+        document.getElementById('ingame-label').textContent = g ? g.label : state.currentGame;
+      }
+    }
+
+    socket.on('launchGame', ({ gameId, path }) => {
+      const me = lastState.members.find((m) => m.pid === myPid);
+      const url = `${path}?room=${encodeURIComponent(myCode)}&pid=${encodeURIComponent(myPid)}` +
+        `&name=${encodeURIComponent(savedName())}&team=${encodeURIComponent(me ? me.team : '')}`;
+      location.href = url;
+    });
+  </script>
 </body>
 </html>

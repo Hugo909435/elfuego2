@@ -34,7 +34,10 @@ function falloff(w, d) {
   return 1 - (d - w.rangeFull) / (w.rangeMax - w.rangeFull) * (1 - w.dmgMin);
 }
 
-function attachTir(server) {
+function attachTir(server, { reportGameResult } = {}) {
+  // Équipes de la party ('A'/'B') <-> équipes internes à Bloc Ops ('blue'/'red').
+  const teamNameFor = (t) => (t === 'B' ? 'red' : 'blue');
+  const partyTeamFor = (name) => (name === 'red' ? 'B' : 'A');
   /* ---------- Salons ---------- */
   const now = () => Date.now() / 1000;
   const rooms = new Map(); // code → room
@@ -124,6 +127,7 @@ function attachTir(server) {
     if (room.scores[team] >= RULES.scoreToWin) {
       room.state = 'lobby'; // la partie est finie, le salon redevient un lobby
       broadcast(room, { t: 'win', team, scores: room.scores });
+      if (room.partyCode && reportGameResult) reportGameResult(room.partyCode, 'tir', partyTeamFor(team));
       room.scores = { blue: 0, red: 0 };
       for (const p of room.players.values()) {
         p.hp = RULES.maxHP; p.dead = false; p.kills = p.deaths = 0; p.protectedUntil = 0;
@@ -140,13 +144,48 @@ function attachTir(server) {
       p.weapon = WEAPONS[m.weapon] ? m.weapon : 'ar';
       const room = {
         code: makeCode(), hostId: p.id, state: 'lobby',
-        players: new Map([[p.id, p]]), scores: { blue: 0, red: 0 },
+        players: new Map([[p.id, p]]), scores: { blue: 0, red: 0 }, partyCode: null,
       };
       rooms.set(room.code, room);
       p.room = room;
       p.team = 'blue';
       send(p, { t: 'room', code: room.code, id: p.id, players: lobbyList(room) });
       console.log(`[${room.code}] créé par ${p.name}`);
+    },
+    // Arrivée depuis la party (hub multijoueur) : rejoint (ou crée) le salon
+    // portant exactement le code de la party, avec l'équipe déjà choisie.
+    // Idempotent si le joueur a déjà un salon.
+    partyEnter(p, m) {
+      if (p.room) return send(p, { t: 'room', code: p.room.code, id: p.id, players: lobbyList(p.room) });
+      const code = String(m.code || '').toUpperCase().trim();
+      if (!code) return send(p, { t: 'err', msg: 'Code manquant.' });
+      p.name = cleanName(m.name);
+      p.weapon = WEAPONS[m.weapon] ? m.weapon : 'ar';
+      let room = rooms.get(code);
+      if (!room) {
+        room = {
+          code, hostId: p.id, state: 'lobby',
+          players: new Map([[p.id, p]]), scores: { blue: 0, red: 0 }, partyCode: code,
+        };
+        rooms.set(code, room);
+        p.room = room;
+        p.team = teamNameFor(m.team);
+        send(p, { t: 'room', code: room.code, id: p.id, players: lobbyList(room) });
+        console.log(`[${room.code}] créé par ${p.name} (party)`);
+        return;
+      }
+      if (room.state !== 'lobby') return send(p, { t: 'err', msg: 'Partie déjà en cours dans ce salon.' });
+      if (room.players.size >= RULES.maxPlayers) return send(p, { t: 'err', msg: 'Salon complet (8 joueurs max).' });
+      const names = new Set([...room.players.values()].map(x => x.name));
+      let n = p.name, i = 2;
+      while (names.has(n)) n = p.name + i++;
+      p.name = n;
+      p.room = room;
+      p.team = (m.team === 'A' || m.team === 'B') ? teamNameFor(m.team) : pickTeam(room);
+      room.players.set(p.id, p);
+      send(p, { t: 'room', code: room.code, id: p.id, players: lobbyList(room) });
+      sendLobby(room);
+      console.log(`[${room.code}] ${p.name} a rejoint (party, ${room.players.size} joueurs)`);
     },
     join(p, m) {
       if (p.room) return;

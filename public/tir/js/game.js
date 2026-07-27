@@ -1273,12 +1273,20 @@
     radar.classList.remove('show');
     ui.winTitle.textContent = team === player.team ? '🏆 Victoire des ' + TEAM[team].name + ' !' : '💀 Défaite… Les ' + TEAM[team].name + ' gagnent';
     ui.winScore.textContent = 'Bleus ' + scores.blue + ' — ' + scores.red + ' Rouges';
-    $('btn-replay').textContent = mode === 'online' ? 'RETOUR AU LOBBY' : 'REJOUER';
     ui.win.classList.remove('hidden');
     ui.hud.classList.add('hidden');
     ui.mobile.classList.add('hidden');
     if (team === player.team) Sfx.win(); else Sfx.lose();
     if (document.exitPointerLock) document.exitPointerLock();
+    if (PARTY_ROOM) {
+      $('btn-replay').classList.add('hidden');
+      $('partyWait').classList.remove('hidden');
+      setTimeout(() => {
+        location.href = `/?room=${encodeURIComponent(PARTY_ROOM)}&pid=&name=${encodeURIComponent(PARTY_NAME)}`;
+      }, 3500);
+    } else {
+      $('btn-replay').textContent = mode === 'online' ? 'RETOUR AU LOBBY' : 'REJOUER';
+    }
   }
 
   /* ================= Menu / démarrage ================= */
@@ -1464,6 +1472,22 @@
   });
   $('btn-leave').addEventListener('click', () => location.reload());
   mpUI.launch.addEventListener('click', () => Net.start());
+
+  // Arrivée depuis la party (hub multijoueur) : salon/équipe déjà choisis
+  // ailleurs, on rejoint directement sans passer par le menu créer/rejoindre.
+  const partyParams = new URLSearchParams(location.search);
+  const PARTY_ROOM = partyParams.get('room') || null;
+  const PARTY_NAME = partyParams.get('name') || '';
+  const PARTY_TEAM = partyParams.get('team') || '';
+  if (PARTY_ROOM) {
+    ui.menu.classList.add('hidden');
+    const name = (PARTY_NAME || 'Joueur').slice(0, 14);
+    mpUI.pname.value = name;
+    localStorage.setItem('blocops-name', name);
+    (async () => {
+      if (await mpConnect()) Net.partyEnter(PARTY_ROOM, name, chosenWeapon, PARTY_TEAM);
+    })();
+  }
 
   Net.on('room', m => { // salon créé ou rejoint → lobby
     mpMsg('');

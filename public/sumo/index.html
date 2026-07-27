@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>El Muerto Sumo — Push Battle</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 100%; height: 100%; overflow: hidden;
+        background: #0e0a14;
+        font-family: 'Trebuchet MS', system-ui, sans-serif;
+        color: #fff;
+        -webkit-user-select: none; user-select: none; touch-action: none;
+      }
+      #game { position: fixed; inset: 0; display: block; }
+
+      #home-btn {
+        position: fixed; top: max(14px, env(safe-area-inset-top)); left: 14px; z-index: 11;
+        display: flex; align-items: center; justify-content: center; text-decoration: none;
+        background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 50%; width: 44px; height: 44px; font-size: 20px; color: #fff;
+      }
+
+      #hud {
+        position: fixed; top: max(14px, env(safe-area-inset-top));
+        left: 0; right: 0; display: flex; justify-content: center; gap: 8px;
+        flex-wrap: wrap; pointer-events: none; z-index: 10; padding: 0 64px;
+      }
+      .pill {
+        background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(6px);
+        border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 999px;
+        padding: 6px 13px; font-size: 15px; font-weight: 700; white-space: nowrap;
+        display: flex; align-items: center; gap: 6px;
+      }
+      .pill .nm { max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
+      .pill .hearts { letter-spacing: 1px; }
+      .pill.dead { opacity: 0.4; }
+
+      #hint {
+        position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom));
+        transform: translateX(-50%); z-index: 10; pointer-events: none;
+        background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 999px; padding: 8px 18px; font-size: 14px; opacity: 0.85;
+        text-align: center; white-space: nowrap;
+      }
+      #hint.hidden { display: none; }
+
+      .overlay {
+        position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; text-align: center; padding: 28px;
+        background: radial-gradient(900px 700px at 50% 0%, rgba(120,40,90,0.45), transparent 60%),
+                    rgba(8, 6, 12, 0.92); backdrop-filter: blur(4px);
+      }
+      .overlay.hidden { display: none; }
+      .overlay h1 { font-size: clamp(26px, 7vw, 44px); margin-bottom: 12px; letter-spacing: 1px; }
+      .overlay p { opacity: 0.8; font-size: clamp(14px, 3.6vw, 17px); max-width: 460px; line-height: 1.5; margin-bottom: 18px; }
+      .overlay .big { font-size: clamp(20px, 6vw, 30px); font-weight: 800; color: #ffd166; margin-bottom: 8px; }
+
+      .btn {
+        cursor: pointer; border: none; border-radius: 999px; padding: 15px 30px;
+        font-size: 16px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+        font-family: inherit; background: linear-gradient(180deg, #f472b6, #db2777); color: #2a0016;
+      }
+      .btn:active { transform: scale(0.96); }
+      .btn.ghost { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.18); }
+      .btn.hidden { display: none; }
+      .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+      .score-note {
+        background: rgba(255,226,122,0.10);
+        border: 1px solid rgba(255,226,122,0.28);
+        border-radius: 12px;
+        padding: 10px 18px;
+        font-size: clamp(13px, 3.5vw, 15px);
+        max-width: 420px;
+        line-height: 1.5;
+        text-align: center;
+        color: #ffe27a;
+        margin-bottom: 4px;
+      }
+
+      ul#mp-players { list-style: none; width: 100%; max-width: 340px; margin-bottom: 16px; }
+      .player { display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+        background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 12px; margin-bottom: 8px; }
+      .player .dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+      .player .pname { flex: 1; font-weight: 600; text-align: left; }
+      .player .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+        padding: 3px 9px; border-radius: 999px; background: rgba(244,114,182,0.2); color: #f472b6; }
+      .player .off { font-size: 11px; opacity: 0.5; }
+
+      #end-list { width: 100%; max-width: 340px; margin-bottom: 18px; }
+      .end-row { display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+        background: rgba(0,0,0,0.25); border-radius: 10px; margin-bottom: 6px; }
+      .end-row .rk { width: 28px; font-size: 18px; text-align: center; }
+      .end-row .nm { flex: 1; text-align: left; font-weight: 600; }
+      .end-row .kd { opacity: 0.75; font-size: 13px; }
+
+      #toast {
+        position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        z-index: 15; font-size: clamp(28px, 9vw, 56px); font-weight: 900; pointer-events: none;
+        text-shadow: 0 4px 20px rgba(0,0,0,0.6); opacity: 0; transition: opacity 0.2s;
+      }
+      #toast.show { opacity: 1; }
+
+      #err { position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+        background: #b91c1c; padding: 12px 22px; border-radius: 12px; font-size: 14px;
+        font-weight: 600; z-index: 100; max-width: 90vw; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <a id="home-btn" href="/" aria-label="Retour">←</a>
+
+    <div id="hud" class="hidden"></div>
+    <div id="hint" class="hidden">Lâche pour <b>tourner</b> · <b>Maintiens</b> pour <b>foncer</b> · fonce longtemps pour <b>🔥 t'enflammer</b></div>
+
+    <div id="toast"></div>
+
+    <!-- Salle d'attente multijoueur -->
+    <div id="mp-overlay" class="overlay hidden">
+      <h1>🤼 Sumo du salon</h1>
+      <p>Pousse les autres sumos hors de l'arène à l'aide de ton joystick. Reste le dernier dans le cercle pour remporter la manche&nbsp;!</p>
+      <div class="score-note" style="margin-bottom:4px">🏆 <b>Score :</b> placement (1er = 100pts, 2e = 60pts, 3e = 35pts…) + 25pts par élimination</div>
+      <p id="mp-sub">Connexion à la salle d'attente…</p>
+      <ul id="mp-players"></ul>
+      <button id="mp-start" class="btn hidden">Lancer le combat 🤼</button>
+      <p id="mp-wait" class="hidden" style="opacity:.7">En attente que l'hôte lance la partie…</p>
+    </div>
+
+    <!-- Écran de départ solo (sans salon) -->
+    <div id="start-overlay" class="overlay hidden">
+      <h1>🤼 EL MUERTO SUMO</h1>
+      <p>Ton sumo <b>tourne tout seul</b> sur lui-même quand tu ne touches rien.<br /><b>Maintiens</b> l'écran pour <b>foncer tout droit</b> et <b>pousser</b> les autres hors du cercle.<br />Reste à fond assez longtemps et tu <b>🔥 prends feu</b> : tu projettes les autres bien plus loin&nbsp;!<br />Le ring <b>rétrécit</b> à chaque élimination (la zone rouge clignote avant de disparaître).<br />Dernier sumo dans l'arène gagne&nbsp;!</p>
+      <div class="score-note">🏆 <b>Score :</b> placement (1er = 100pts, 2e = 60pts, 3e = 35pts…) + 25pts par élimination !</div>
+      <button id="start-btn" class="btn">Je suis prêt&nbsp;!</button>
+    </div>
+
+    <!-- Fin de manche -->
+    <div id="end-overlay" class="overlay hidden">
+      <h1 id="end-title">Fin du combat</h1>
+      <p class="big" id="end-sub"></p>
+      <div id="end-list"></div>
+      <div class="row">
+        <button id="rematch-btn" class="btn hidden">Rejouer 🤼</button>
+        <p id="rematch-wait" class="hidden" style="opacity:.7;margin:0">En attente de l'hôte…</p>
+      </div>
+    </div>
+
+    <script>
+      'use strict';
+
+      // ====================================================================
+      //  EL MUERTO SUMO — « Push Battle » : arène circulaire, contrôle à un
+      //  bouton. Le sumo tourne sur lui-même quand on ne touche rien ; en
+      //  maintenant l'appui il fonce tout droit et pousse les autres. Tomber
+      //  hors du cercle coûte une vie. Dernier sumo debout gagne.
+      //  Multijoueur : on réutilise le relais temps réel de la course / des
+      //  tanks (race-hello / race-go / race-state / race-tomenu).
+      // ====================================================================
+
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const $ = (id) => document.getElementById(id);
+
+      // ---- Identité / salon (passés par le lobby) ----
+      const params = new URLSearchParams(location.search);
+      const ROOM = params.get('room');
+      const MY_PID = params.get('pid');
+      const MY_NAME = (params.get('name') || 'Joueur').slice(0, 16);
+      const MY_TEAM = params.get('team');
+      let MP = !!(ROOM && MY_PID);
+
+      const COLORS = ['#4ade80', '#ef4444', '#3b82f6', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#f97316'];
+
+      // ---- Constantes de jeu ----
+      const ARENA = 1200;               // espace logique carré
+      const CX = ARENA / 2, CY = ARENA / 2;
+      // Le ring s'adapte au nombre de joueurs (2 → petit, 8 → grand) et
+      // rétrécit à chaque élimination. ring.r est le rayon de collision courant.
+      const RING_MIN = 230;             // rayon à 2 joueurs
+      const RING_MAX = 500;             // rayon à 8 joueurs
+      const WARN_TIME = 4.0;            // s de clignotement avant le rétrécissement
+      const SHRINK_SPEED = 110;         // px/s de rétrécissement du bord
+      const SUMO_R = 44;                // rayon d'un sumo
+      const TURN_SPEED = 2.7;           // rad/s de rotation sur soi (au repos)
+      const ACCEL = 1500;               // px/s² en marche avant (maintien)
+      const MAX_SPEED = 540;            // px/s vitesse max sous propulsion
+      const DAMP = 2.4;                 // amortissement (frottement) par seconde
+      const RESTITUTION = 0.78;         // rebond des collisions sumo-sumo
+      const PUSH_BONUS = 1.4;           // gain de poussée quand on charge (maintien)
+      const FIRE_TIME = 1.1;            // s de charge pleine puissance avant de s'enflammer
+      const FIRE_PUSH = 2.4;            // poussée d'un sumo en feu (bien plus violente)
+      const FIRE_SPEED = 1.28;          // bonus de vitesse max quand on est en feu
+      const LIVES = 3;
+      const RESPAWN_DELAY = 1.3;        // s avant réapparition
+      const INVULN_TIME = 1.6;          // s d'invincibilité après respawn
+      const PLACE_PTS = [100, 60, 35, 15, 5, 0, 0, 0]; // 1er → dernier
+      const KILL_PTS = 25;
+
+      // Point d'apparition d'un slot, sur un anneau intérieur au ring courant
+      // (on reste bien à l'intérieur même si le ring est en train de rétrécir).
+      function spawnPoint(slot) {
+        const a = (slot / 8) * Math.PI * 2 - Math.PI / 2;
+        const rr = Math.min(ring.r, ring.target) * 0.55;
+        return { x: CX + Math.cos(a) * rr, y: CY + Math.sin(a) * rr };
+      }
+
+      // État du ring qui rétrécit.
+      const ring = {
+        r: RING_MAX,         // rayon de collision courant
+        target: RING_MAX,    // rayon visé après le prochain rétrécissement
+        warn: 0,             // temps de clignotement restant (r ne bouge pas tant que > 0)
+        danger: 0,           // rayon extérieur de la zone condamnée qui clignote
+      };
+
+      function radiusForPlayers(n) {
+        const c = Math.max(2, Math.min(8, n));
+        return Math.round(RING_MIN + ((c - 2) / 6) * (RING_MAX - RING_MIN));
+      }
+      function countRemaining() {
+        let n = 0;
+        for (const s of sumos.values()) if (s.lives > 0) n++;
+        return n;
+      }
+      // (Re)dimensionne le ring instantanément au lancement d'une manche.
+      function resetRing() {
+        const r = radiusForPlayers(Math.max(2, sumos.size));
+        ring.r = r; ring.target = r; ring.warn = 0; ring.danger = 0;
+      }
+      // Déclenche le clignotement puis le rétrécissement quand des joueurs sortent.
+      function updateRing(dt) {
+        const desired = radiusForPlayers(countRemaining());
+        if (desired < ring.target - 0.5) {
+          ring.target = desired;
+          ring.danger = ring.r;     // la zone [target, r] va disparaître → clignote
+          ring.warn = WARN_TIME;    // on prévient d'abord, sans toucher au bord
+        }
+        if (ring.warn > 0) {
+          ring.warn -= dt;          // phase d'alerte : le bord (collision) ne change pas
+        } else if (ring.r > ring.target) {
+          ring.r = Math.max(ring.target, ring.r - SHRINK_SPEED * dt);
+          if (ring.r <= ring.target + 0.5) ring.danger = 0;
+        }
+      }
+
+      // ---- État ----
+      let net = null, myId = MP ? MY_PID : 'me', isHost = false;
+      let state = 'boot';            // boot | mpwait | countdown | playing | ended
+      const sumos = new Map();       // id -> sumo (inclut le mien)
+      let me = null;
+      let eliminationOrder = [];     // ids dans l'ordre d'élimination (1er éliminé = index 0)
+      const particles = [];
+      let countdown = 0, netAccum = 0;
+
+      function makeSumo(id, slot, name, isMe, isBot) {
+        const sp = spawnPoint(slot % 8);
+        // angle dirigé vers le centre au départ
+        const toC = Math.atan2(CY - sp.y, CX - sp.x);
+        return {
+          id, name, slot, isMe: !!isMe, isBot: !!isBot,
+          color: COLORS[slot % COLORS.length],
+          x: sp.x, y: sp.y, vx: 0, vy: 0, angle: toC,
+          spin: Math.random() < 0.5 ? 1 : -1,
+          lives: LIVES, alive: true,
+          invuln: INVULN_TIME, respawn: 0,
+          kills: 0, lastHitBy: null,
+          // charge / feu
+          chargeTime: 0, onFire: false,
+          // interpolation réseau
+          tx: sp.x, ty: sp.y, tangle: toC, tvx: 0, tvy: 0,
+          // IA
+          aiTimer: 0, aiDrive: false,
+        };
+      }
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(innerWidth * dpr);
+        canvas.height = Math.floor(innerHeight * dpr);
+        canvas.style.width = innerWidth + 'px';
+        canvas.style.height = innerHeight + 'px';
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // Échelle : on zoome sur le ring (et non sur toute l'arène) pour qu'il
+      // remplisse l'écran. On garde une marge pour les pseudos au-dessus des sumos.
+      function viewTransform() {
+        const vw = canvas.width, vh = canvas.height;
+        // La vue suit le rayon courant → le ring remplit l'écran et le zoom
+        // se resserre doucement à mesure qu'il rétrécit.
+        const FIT = ring.r * 2 + 170;            // zone visible = ring + marge
+        const scale = Math.min(vw / FIT, vh / FIT);
+        const ox = vw / 2 - CX * scale;          // arène centrée à l'écran
+        const oy = vh / 2 - CY * scale;
+        return { scale, ox, oy };
+      }
+
+      // ====================================================================
+      //  CONTRÔLE À UN BOUTON  (relâché = rotation ; maintenu = avance)
+      // ====================================================================
+      let pressing = false;
+
+      function onDown(e) {
+        if (e) e.preventDefault();
+        if (state !== 'playing' || !me || !me.alive) return;
+        pressing = true;
+      }
+      function onUp(e) {
+        if (e) e.preventDefault();
+        pressing = false;
+      }
+      canvas.addEventListener('pointerdown', onDown);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+      // Sécurité clavier (espace) pour tester sur PC.
+      window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat) onDown(e); });
+      window.addEventListener('keyup', (e) => { if (e.code === 'Space') onUp(e); });
+
+      // ====================================================================
+      //  BOUCLE DE JEU
+      // ====================================================================
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (state === 'playing' || state === 'countdown') update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      function update(dt) {
+        if (state === 'countdown') {
+          countdown -= dt;
+          if (countdown <= 0) { state = 'playing'; $('hint').classList.remove('hidden'); }
+        }
+        if (state === 'playing') updateRing(dt);
+
+        for (const s of sumos.values()) {
+          // Mort / réapparition
+          if (!s.alive) {
+            if (s.lives > 0 && (s.isMe || s.isBot)) {
+              s.respawn -= dt;
+              if (s.respawn <= 0) respawnSumo(s);
+            }
+            continue;
+          }
+          if (s.invuln > 0) s.invuln -= dt;
+
+          if (s.isMe) {
+            driveSumo(s, pressing, dt);
+          } else if (s.isBot) {
+            updateBot(s, dt);
+          } else {
+            // Pair distant : interpolation douce vers le dernier état reçu,
+            // tout en gardant une vitesse estimée pour les collisions locales.
+            const k = Math.min(1, 16 * dt);
+            s.x += (s.tx - s.x) * k;
+            s.y += (s.ty - s.y) * k;
+            s.angle = lerpAng(s.angle, s.tangle, k);
+            s.vx = s.tvx; s.vy = s.tvy;
+          }
+        }
+
+        // Collisions sumo-sumo : je n'applique la résolution qu'à MON sumo
+        // (et à tous les sumos en solo). Chaque client pousse le sien hors de
+        // l'autre, de façon symétrique → séparation cohérente sur le réseau.
+        resolveCollisions(dt);
+
+        // Chute hors du ring : chacun arbitre sa propre sortie.
+        for (const s of sumos.values()) {
+          if (!s.alive || s.invuln > 0) continue;
+          if (!s.isMe && !s.isBot) continue;        // les pairs gèrent eux-mêmes leur chute
+          const d = Math.hypot(s.x - CX, s.y - CY);
+          if (d > ring.r) fallOut(s);
+        }
+
+        // Particules
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Réseau : envoyer mon état régulièrement
+        if (MP && me) {
+          netAccum += dt;
+          if (netAccum >= 0.05) {
+            netAccum = 0;
+            net && net.send({ type: 'race-state', s: [
+              Math.round(me.x), Math.round(me.y), +me.angle.toFixed(2),
+              me.lives, me.alive ? 1 : 0, me.invuln > 0 ? 1 : 0,
+              Math.round(me.vx), Math.round(me.vy), me.onFire ? 1 : 0,
+            ] });
+          }
+        }
+
+        checkWin();
+      }
+
+      // Physique d'un sumo « local » (le mien ou un bot).
+      function driveSumo(s, accelerating, dt) {
+        if (accelerating) {
+          s.vx += Math.cos(s.angle) * ACCEL * dt;
+          s.vy += Math.sin(s.angle) * ACCEL * dt;
+          const cap = MAX_SPEED * (s.onFire ? FIRE_SPEED : 1);
+          const sp = Math.hypot(s.vx, s.vy);
+          if (sp > cap) { s.vx = s.vx / sp * cap; s.vy = s.vy / sp * cap; }
+          s._charging = true;
+          // On accumule la charge tant qu'on fonce vraiment à fond et tout droit.
+          if (sp > MAX_SPEED * 0.9) s.chargeTime += dt;
+          const wasFire = s.onFire;
+          if (s.chargeTime >= FIRE_TIME) s.onFire = true;
+          if (s.onFire && !wasFire) {
+            spawnImpact(s.x, s.y);
+            if (s.isMe) showToast('🔥 EN FEU !', '#ff7a18');
+          }
+        } else {
+          // Au repos : on tourne sur soi pour viser. On perd vite sa chauffe.
+          s.angle += s.spin * TURN_SPEED * dt;
+          s._charging = false;
+          s.chargeTime = 0;
+          s.onFire = false;
+        }
+        // Frottement (toujours actif → on glisse puis on s'arrête).
+        const f = Math.exp(-DAMP * dt);
+        s.vx *= f; s.vy *= f;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+      }
+
+      // Résolution des collisions. On corrige/poussée uniquement les sumos
+      // « locaux » (moi + bots) ; les pairs servent d'obstacles mobiles.
+      function resolveCollisions(dt) {
+        const list = [...sumos.values()].filter((s) => s.alive);
+        for (let i = 0; i < list.length; i++) {
+          for (let j = i + 1; j < list.length; j++) {
+            const a = list[i], b = list[j];
+            const localA = a.isMe || a.isBot;
+            const localB = b.isMe || b.isBot;
+            if (!localA && !localB) continue;
+            let dx = a.x - b.x, dy = a.y - b.y;
+            let d = Math.hypot(dx, dy);
+            const min = SUMO_R * 2;
+            if (d >= min || d === 0) { if (d === 0) { dx = 1; dy = 0; d = 0.001; } else continue; }
+            const nx = dx / d, ny = dy / d;
+            const pen = min - d;
+
+            // Vitesse relative le long de la normale.
+            const rvn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+            // Bonus de poussée : un sumo qui charge frappe plus fort, et un
+            // sumo EN FEU frappe beaucoup plus fort (projette l'autre au loin).
+            const boostA = a.onFire ? FIRE_PUSH : (a._charging ? PUSH_BONUS : 1);
+            const boostB = b.onFire ? FIRE_PUSH : (b._charging ? PUSH_BONUS : 1);
+            let jimp = 0;
+            if (rvn < 0) jimp = -(1 + RESTITUTION) * rvn / 2;
+
+            if (localA) {
+              a.x += nx * (localB ? pen / 2 : pen);
+              a.y += ny * (localB ? pen / 2 : pen);
+              a.vx += nx * jimp * boostB;
+              a.vy += ny * jimp * boostB;
+            }
+            if (localB) {
+              b.x -= nx * (localA ? pen / 2 : pen);
+              b.y -= ny * (localA ? pen / 2 : pen);
+              b.vx -= nx * jimp * boostA;
+              b.vy -= ny * jimp * boostA;
+            }
+            if (rvn < -120 && (localA || localB)) {
+              const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+              spawnImpact(cx, cy);
+            }
+            // Attribue le dernier impact fort pour le comptage des kills
+            if (rvn < -80) {
+              if (a.isMe && !b.isMe) b.lastHitBy = myId;
+              else if (b.isMe && !a.isMe) a.lastHitBy = myId;
+            }
+          }
+        }
+      }
+
+      function fallOut(s) {
+        spawnFall(s.x, s.y, s.color);
+        s.lives -= 1;
+        s.alive = false;
+        s.respawn = RESPAWN_DELAY;
+        s.vx = 0; s.vy = 0;
+        s.onFire = false; s.chargeTime = 0;
+        // Crédite un kill à celui qui a poussé ce sumo hors du ring
+        if (me && !s.isMe && s.lastHitBy === me.id) me.kills = (me.kills || 0) + 1;
+        if (s.lives <= 0 && !eliminationOrder.includes(s.id)) eliminationOrder.push(s.id);
+        renderHud();
+        if (s.isMe) {
+          showToast(s.lives > 0 ? '😵 Éjecté !' : '☠️ KO', s.lives > 0 ? '#f59e0b' : '#ef4444');
+        }
+      }
+
+      function respawnSumo(s) {
+        const sp = spawnPoint((s.slot + (s.lives % 4)) % 8);
+        s.x = sp.x; s.y = sp.y; s.tx = sp.x; s.ty = sp.y;
+        s.vx = 0; s.vy = 0;
+        s.angle = Math.atan2(CY - sp.y, CX - sp.x);
+        s.alive = true; s.invuln = INVULN_TIME;
+        s.onFire = false; s.chargeTime = 0;
+      }
+
+      function checkWin() {
+        if (state !== 'playing') return;
+        const inGame = [...sumos.values()].filter((s) => s.lives > 0 || s.alive);
+        if (sumos.size >= 2 && inGame.length <= 1) endMatch(inGame[0] || null);
+      }
+
+      function lerpAng(a, b, k) {
+        let d = b - a;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d < -Math.PI) d += 2 * Math.PI;
+        return a + d * k;
+      }
+
+      // ====================================================================
+      //  IA (bots du mode solo)
+      // ====================================================================
+      function updateBot(s, dt) {
+        s.aiTimer -= dt;
+        const dCenter = Math.hypot(s.x - CX, s.y - CY);
+        // En alerte de rétrécissement, les bots se méfient déjà du futur bord.
+        const edgeRef = (ring.warn > 0 ? ring.target : ring.r);
+        const nearEdge = dCenter > edgeRef * 0.74;
+        const target = nearestEnemy(s);
+
+        if (s.aiTimer <= 0) {
+          s.aiTimer = 0.35 + Math.random() * 0.8;
+          // Vise : soit l'adversaire le plus proche, soit le centre si au bord.
+          let aimAng;
+          if (nearEdge) {
+            aimAng = Math.atan2(CY - s.y, CX - s.x);       // revenir vers le centre
+          } else if (target) {
+            aimAng = Math.atan2(target.y - s.y, target.x - s.x);
+          } else {
+            aimAng = Math.random() * Math.PI * 2;
+          }
+          // Choisit le sens de rotation qui rapproche de l'angle visé.
+          let diff = ((aimAng - s.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+          s.spin = diff >= 0 ? 1 : -1;
+          s._aim = aimAng;
+        }
+
+        // Décide de charger quand il est plutôt bien orienté vers sa cible et
+        // pas en train de foncer bêtement vers le vide quand il est au bord.
+        let aligned = false;
+        if (s._aim != null) {
+          let d = Math.abs(((s._aim - s.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+          aligned = d < 0.35;
+        }
+        const safeToCharge = !nearEdge || facingCenter(s);
+        const wantCharge = aligned && safeToCharge && (nearEdge || (target && Math.random() < 0.85));
+        driveSumo(s, wantCharge, dt);
+      }
+      function facingCenter(s) {
+        const toC = Math.atan2(CY - s.y, CX - s.x);
+        let d = Math.abs(((toC - s.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+        return d < 1.1;
+      }
+      function nearestEnemy(s) {
+        let best = null, bd = Infinity;
+        for (const o of sumos.values()) {
+          if (o.id === s.id || !o.alive) continue;
+          const d = Math.hypot(o.x - s.x, o.y - s.y);
+          if (d < bd) { bd = d; best = o; }
+        }
+        return best;
+      }
+
+      // ====================================================================
+      //  PARTICULES / EFFETS
+      // ====================================================================
+      function spawnImpact(x, y) {
+        for (let i = 0; i < 10; i++) {
+          const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 220;
+          particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.25 + Math.random() * 0.2, color: '#ffe27a', r: 2 + Math.random() * 3 });
+        }
+      }
+      function spawnFall(x, y, color) {
+        for (let i = 0; i < 22; i++) {
+          const a = Math.random() * Math.PI * 2, sp = 90 + Math.random() * 280;
+          particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.4 + Math.random() * 0.4, color: Math.random() < 0.5 ? color : '#cbd5e1', r: 2 + Math.random() * 4 });
+        }
+      }
+      function spawnDust(x, y, color) {
+        const a = Math.random() * Math.PI * 2, sp = 30 + Math.random() * 60;
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.3, color, r: 2 + Math.random() * 2 });
+      }
+      function spawnFire(x, y) {
+        const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 120;
+        const cols = ['#ffcf3a', '#ff7a18', '#ff3b18'];
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.25 + Math.random() * 0.25, color: cols[(Math.random() * cols.length) | 0], r: 3 + Math.random() * 5 });
+      }
+
+      // ====================================================================
+      //  RENDU
+      // ====================================================================
+      function render() {
+        const { scale, ox, oy } = viewTransform();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#0e0a14';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.setTransform(scale, 0, 0, scale, ox, oy);
+
+        // Sol extérieur (le vide où l'on tombe)
+        ctx.fillStyle = '#151020';
+        ctx.fillRect(0, 0, ARENA, ARENA);
+
+        const R = ring.r;
+        // Halo sous le ring
+        const grd = ctx.createRadialGradient(CX, CY, R * 0.2, CX, CY, R + 40);
+        grd.addColorStop(0, 'rgba(244,114,182,0.10)');
+        grd.addColorStop(1, 'rgba(244,114,182,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(CX, CY, R + 40, 0, Math.PI * 2); ctx.fill();
+
+        // Le dohyo (cercle de combat)
+        ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2);
+        ctx.fillStyle = '#3a2a1c';
+        ctx.fill();
+        // anneaux concentriques décoratifs
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 3;
+        for (let r = R - 70; r > 60; r -= 90) {
+          ctx.beginPath(); ctx.arc(CX, CY, r, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // Zone condamnée : pendant l'alerte, l'anneau [target, r] clignote en
+        // rouge pour prévenir avant que le bord ne se resserre (pas de mort surprise).
+        if (ring.warn > 0 && ring.danger > ring.target + 1) {
+          const t = performance.now() / 90;
+          const pulse = 0.28 + 0.32 * (0.5 + 0.5 * Math.sin(t));
+          ctx.beginPath();
+          ctx.arc(CX, CY, ring.danger, 0, Math.PI * 2);
+          ctx.arc(CX, CY, ring.target, 0, Math.PI * 2, true);
+          ctx.fillStyle = `rgba(239,68,68,${pulse})`;
+          ctx.fill('evenodd');
+          // future limite (clignote en orange)
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = `rgba(255,170,40,${0.5 + 0.5 * Math.sin(t)})`;
+          ctx.beginPath(); ctx.arc(CX, CY, ring.target, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // bord du ring (la limite)
+        ctx.lineWidth = 12;
+        ctx.strokeStyle = '#f4f0e6';
+        ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.arc(CX, CY, R - 8, 0, Math.PI * 2); ctx.stroke();
+        // marque centrale
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.beginPath(); ctx.arc(CX, CY, 22, 0, Math.PI * 2); ctx.fill();
+
+        // Sumos vivants
+        for (const s of sumos.values()) if (s.alive) drawSumo(s);
+
+        // Particules
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life * 2.4);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawSumo(s) {
+        const speed = Math.hypot(s.vx, s.vy);
+        // poussière sous les pieds quand on charge vite
+        if (s._charging && speed > 180 && Math.random() < 0.6) spawnDust(s.x - Math.cos(s.angle) * SUMO_R, s.y - Math.sin(s.angle) * SUMO_R, '#d6c4a0');
+        // traînée de flammes quand on est en feu
+        if (s.onFire) {
+          for (let i = 0; i < 3; i++) {
+            spawnFire(s.x + (Math.random() - 0.5) * SUMO_R * 1.4, s.y + (Math.random() - 0.5) * SUMO_R * 1.4);
+          }
+        }
+
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        if (s.invuln > 0) ctx.globalAlpha = 0.45 + 0.4 * Math.sin(performance.now() / 70);
+
+        // halo de feu sous le sumo embrasé
+        if (s.onFire) {
+          const fg = ctx.createRadialGradient(0, 0, SUMO_R * 0.4, 0, 0, SUMO_R * 1.9);
+          fg.addColorStop(0, 'rgba(255,140,30,0.55)');
+          fg.addColorStop(1, 'rgba(255,60,0,0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.arc(0, 0, SUMO_R * 1.9, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // ombre
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.ellipse(0, SUMO_R * 0.5, SUMO_R, SUMO_R * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.rotate(s.angle);
+        // aura de charge (orange vif et plus large quand on est en feu)
+        if (s._charging || s.onFire) {
+          ctx.strokeStyle = s.onFire ? 'rgba(255,90,20,0.9)' : 'rgba(255,226,122,0.7)';
+          ctx.lineWidth = s.onFire ? 8 : 5;
+          ctx.beginPath(); ctx.arc(0, 0, SUMO_R + (s.onFire ? 10 : 6), -0.9, 0.9); ctx.stroke();
+        }
+        // corps rond
+        const g = ctx.createRadialGradient(-SUMO_R * 0.3, -SUMO_R * 0.3, SUMO_R * 0.2, 0, 0, SUMO_R);
+        g.addColorStop(0, shade(s.color, 40));
+        g.addColorStop(1, s.color);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, SUMO_R, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.stroke();
+        // ceinture (mawashi) + bras en avant qui indiquent le sens
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(-SUMO_R, -8, SUMO_R * 2, 16);
+        // « museau » directionnel
+        ctx.fillStyle = shade(s.color, -30);
+        ctx.beginPath(); ctx.arc(SUMO_R * 0.7, 0, SUMO_R * 0.34, 0, Math.PI * 2); ctx.fill();
+        // yeux
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(SUMO_R * 0.4, -SUMO_R * 0.28, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(SUMO_R * 0.4, SUMO_R * 0.28, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#111';
+        ctx.beginPath(); ctx.arc(SUMO_R * 0.46, -SUMO_R * 0.28, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(SUMO_R * 0.46, SUMO_R * 0.28, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        ctx.globalAlpha = 1;
+        // pseudo + coeurs
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 20px Trebuchet MS, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText((s.isMe ? '▸ ' : '') + s.name, s.x, s.y - SUMO_R - 20);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '14px sans-serif';
+        ctx.fillText('❤'.repeat(Math.max(0, s.lives)), s.x, s.y - SUMO_R - 4);
+        ctx.textAlign = 'left';
+      }
+
+      function shade(hex, amt) {
+        const n = parseInt(hex.slice(1), 16);
+        let r = (n >> 16) + amt, g = ((n >> 8) & 255) + amt, b = (n & 255) + amt;
+        r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b));
+        return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+      }
+
+      // ====================================================================
+      //  HUD / overlays
+      // ====================================================================
+      function renderHud() {
+        const hud = $('hud');
+        hud.innerHTML = '';
+        const list = [...sumos.values()].sort((a, b) => a.slot - b.slot);
+        for (const s of list) {
+          const pill = document.createElement('div');
+          pill.className = 'pill' + (s.lives <= 0 ? ' dead' : '');
+          pill.innerHTML = `<span class="dot" style="width:9px;height:9px;border-radius:50%;display:inline-block;background:${s.color}"></span>` +
+            `<span class="nm">${escapeHtml(s.name)}${s.isMe ? ' (toi)' : ''}</span>` +
+            `<span class="hearts">${'❤'.repeat(Math.max(0, s.lives)) || '☠️'}</span>`;
+          hud.appendChild(pill);
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(text, color) {
+        const el = $('toast');
+        el.textContent = text; el.style.color = color || '#fff';
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1100);
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      function startCountdown() {
+        state = 'countdown'; countdown = 3.2;
+        resetRing();
+        $('mp-overlay').classList.add('hidden');
+        $('start-overlay').classList.add('hidden');
+        $('end-overlay').classList.add('hidden');
+        $('hud').classList.remove('hidden');
+        renderHud();
+        let n = 3;
+        showToast(n, '#ffd166');
+        const iv = setInterval(() => {
+          n--;
+          if (n > 0) showToast(n, '#ffd166');
+          else if (n === 0) showToast('SUMO !', '#4ade80');
+          else clearInterval(iv);
+        }, 800);
+      }
+
+      function endMatch(winner) {
+        if (state === 'ended') return;
+        state = 'ended';
+        pressing = false;
+        $('hint').classList.add('hidden');
+        const ovl = $('end-overlay');
+        const iWon = winner && winner.isMe;
+        $('end-title').textContent = winner ? (iWon ? '🏆 Victoire !' : `${escapeHtml(winner.name)} gagne`) : 'Égalité';
+        $('end-sub').textContent = winner ? 'Dernier sumo dans l\'arène' : '';
+
+        // Compléter l'ordre d'élimination avec le gagnant
+        if (winner && !eliminationOrder.includes(winner.id)) eliminationOrder.push(winner.id);
+        for (const s of sumos.values()) {
+          if (!eliminationOrder.includes(s.id)) eliminationOrder.unshift(s.id);
+        }
+        const n = sumos.size;
+        const ranked = [...eliminationOrder].reverse().map(id => sumos.get(id)).filter(Boolean);
+
+        $('end-list').innerHTML = ranked.map((s, i) => {
+          const placePts = PLACE_PTS[i] || 0;
+          const kills = s.kills || 0;
+          const total = placePts + kills * KILL_PTS;
+          return `<div class="end-row"><span class="rk">${['🥇','🥈','🥉'][i] || (i + 1) + '.'}</span>` +
+            `<span class="nm" style="color:${s.color}">${escapeHtml(s.name)}${s.isMe ? ' (toi)' : ''}</span>` +
+            `<span class="kd">${kills} élim · <b>${total}pts</b></span></div>`;
+        }).join('');
+        ovl.classList.remove('hidden');
+
+        if (MP && ROOM) {
+          const myIdx = eliminationOrder.indexOf(me ? me.id : myId);
+          const myRankFromTop = n - 1 - myIdx;
+          const placePts = myIdx >= 0 ? (PLACE_PTS[myRankFromTop] || 0) : 0;
+          const myScore = placePts + (me ? (me.kills || 0) : 0) * KILL_PTS;
+          net && net.send({ type: 'game-score', score: myScore });
+          $('rematch-btn').classList.add('hidden');
+          $('rematch-wait').classList.remove('hidden');
+          $('rematch-wait').textContent = `Score : ${myScore} pts — retour au lobby…`;
+          setTimeout(() => {
+            window.location.href = `/?room=${encodeURIComponent(ROOM)}&pid=${encodeURIComponent(MY_PID)}&name=${encodeURIComponent(MY_NAME)}`;
+          }, 3500);
+        } else if (MP) {
+          $('rematch-btn').classList.toggle('hidden', !isHost);
+          $('rematch-wait').classList.toggle('hidden', isHost);
+        } else {
+          $('rematch-btn').classList.remove('hidden');
+          $('rematch-wait').classList.add('hidden');
+        }
+      }
+
+      // ====================================================================
+      //  MODE SOLO (sans salon) — joueur + bots
+      // ====================================================================
+      function startSolo() {
+        MP = false; myId = 'me';
+        sumos.clear(); particles.length = 0;
+        eliminationOrder = [];
+        me = makeSumo('me', 0, MY_NAME, true, false);
+        sumos.set('me', me);
+        const names = ['Tonkatsu', 'Big Bao', 'Dumpling'];
+        for (let i = 1; i <= 3; i++) {
+          const b = makeSumo('bot' + i, i, names[i - 1], false, true);
+          sumos.set(b.id, b);
+        }
+        startCountdown();
+      }
+
+      $('start-btn').addEventListener('click', startSolo);
+      $('rematch-btn').addEventListener('click', () => {
+        if (MP) { if (isHost && net) net.send({ type: 'race-tomenu' }); }
+        else startSolo();
+      });
+
+      // ====================================================================
+      //  MULTIJOUEUR — réseau (réutilise les relais de la course / des tanks)
+      // ====================================================================
+      function makeNet() {
+        const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+        const handlers = new Map();
+        let sock = null; const queue = [];
+        const emit = (t, d) => { const fn = handlers.get(t); if (fn) fn(d); };
+        function connect() {
+          sock = new WebSocket(url);
+          sock.addEventListener('open', () => { queue.forEach((m) => sock.send(m)); queue.length = 0; emit('open'); });
+          sock.addEventListener('message', (ev) => { let m; try { m = JSON.parse(ev.data); } catch { return; } emit(m.type, m); });
+          sock.addEventListener('close', () => emit('close'));
+          sock.addEventListener('error', () => emit('neterror'));
+        }
+        return {
+          on(t, fn) { handlers.set(t, fn); return this; },
+          connect,
+          send(o) { const d = JSON.stringify(o); if (sock && sock.readyState === 1) sock.send(d); else { queue.push(d); if (!sock || sock.readyState > 1) connect(); } },
+        };
+      }
+
+      function mpInit() {
+        net = makeNet();
+        net
+          .on('race-welcome', onWelcome)
+          .on('race-roster', (m) => { if (m.hostId) isHost = m.hostId === myId; renderRoster(m.players); })
+          .on('race-start', onMatchStart)
+          .on('race-peer', (m) => onPeer(m.id, m.s))
+          .on('race-tolobby', onToLobby)
+          .on('race-gone', () => mpFallback('La partie a expiré.'))
+          .on('close', () => { if (state === 'mpwait') mpFallback('Déconnecté du serveur.'); })
+          .on('neterror', () => { if (state === 'mpwait') mpFallback('Connexion impossible.'); });
+        $('mp-overlay').classList.remove('hidden');
+        state = 'mpwait';
+        net.connect();
+        net.send({ type: 'race-hello', code: ROOM, pid: MY_PID, name: MY_NAME, team: MY_TEAM, game: 'sumo' });
+      }
+
+      function onWelcome(m) {
+        myId = m.you; isHost = m.hostId === myId;
+        renderRoster(m.players);
+        if (m.phase === 'racing') $('mp-sub').textContent = 'Combat en cours… tu joueras à la prochaine manche.';
+      }
+
+      function renderRoster(players) {
+        const ul = $('mp-players');
+        ul.innerHTML = '';
+        players.forEach((p) => {
+          const li = document.createElement('li');
+          li.className = 'player';
+          const col = COLORS[(p.slot ?? 0) % COLORS.length];
+          li.innerHTML = `<span class="dot" style="color:${col};background:${col}"></span>` +
+            `<span class="pname">${escapeHtml(p.name)}${p.id === myId ? ' (toi)' : ''}</span>` +
+            (p.isHost ? '<span class="badge">Hôte</span>' : '') +
+            (p.connected ? '' : '<span class="off">hors-ligne</span>');
+          ul.appendChild(li);
+        });
+        $('mp-start').classList.toggle('hidden', !isHost);
+        $('mp-wait').classList.toggle('hidden', isHost);
+        $('mp-sub').textContent = isHost ? 'Lance le combat quand tout le monde est prêt 🤼' : "En attente que l'hôte lance la partie…";
+      }
+
+      $('mp-start').addEventListener('click', () => { if (isHost && net) net.send({ type: 'race-go' }); });
+
+      // Top départ : on (re)crée tous les sumos à partir de la liste du serveur.
+      function onMatchStart(m) {
+        sumos.clear(); particles.length = 0;
+        eliminationOrder = [];
+        const sorted = [...m.players].sort((a, b) => a.slot - b.slot);
+        for (const e of sorted) {
+          const s = makeSumo(e.id, e.slot, e.name, e.id === myId, false);
+          sumos.set(e.id, s);
+          if (e.id === myId) me = s;
+        }
+        if (!me) { me = makeSumo(myId, 0, MY_NAME, true, false); sumos.set(myId, me); }
+        startCountdown();
+      }
+
+      // État reçu d'un pair : [x, y, angle, lives, alive, invuln, vx, vy, onFire]
+      function onPeer(id, s) {
+        const t = sumos.get(id);
+        if (!t || t.isMe || !s) return;
+        t.tx = s[0]; t.ty = s[1]; t.tangle = s[2];
+        const wasAlive = t.alive;
+        const prevLives = t.lives;
+        t.lives = s[3]; t.alive = !!s[4]; t.invuln = s[5] ? Math.max(t.invuln, 0.1) : 0;
+        t.tvx = s[6] || 0; t.tvy = s[7] || 0;
+        t.onFire = !!s[8];
+        if (wasAlive && !t.alive) {
+          spawnFall(t.x, t.y, t.color);
+          if (prevLives > t.lives && t.lastHitBy === myId && me) me.kills = (me.kills || 0) + 1;
+          if (t.lives <= 0 && !eliminationOrder.includes(id)) eliminationOrder.push(id);
+        }
+        renderHud();
+      }
+
+      function onToLobby() {
+        // Retour en salle d'attente pour une revanche.
+        state = 'mpwait';
+        sumos.clear(); particles.length = 0;
+        $('end-overlay').classList.add('hidden');
+        $('hud').classList.add('hidden');
+        $('hint').classList.add('hidden');
+        $('mp-overlay').classList.remove('hidden');
+      }
+
+      function mpFallback(message) {
+        MP = false; net = null;
+        const err = document.createElement('div');
+        err.id = 'err'; err.textContent = message + ' Tu peux jouer contre des bots.';
+        document.body.appendChild(err);
+        setTimeout(() => err.remove(), 5000);
+        $('mp-overlay').classList.add('hidden');
+        $('start-overlay').classList.remove('hidden');
+      }
+
+      // ====================================================================
+      //  DÉMARRAGE
+      // ====================================================================
+      if (MP) {
+        mpInit();
+      } else {
+        $('start-overlay').classList.remove('hidden');
+        state = 'boot';
+      }
+      requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>

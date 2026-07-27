@@ -1,7 +1,7 @@
 {
   "name": "elfuego",
   "version": "1.0.0",
-  "description": "elfuego — menu unique regroupant elfutbolistico (foot multijoueur) et Bloc Ops (FPS multijoueur)",
+  "description": "elfuego — menu unique regroupant elfutbolistico (foot multijoueur), Bloc Ops (FPS multijoueur), Color Hunt (solo, caméra), Racing, Tanks et Sumo (solo)",
   "main": "server/index.js",
   "type": "commonjs",
   "scripts": {

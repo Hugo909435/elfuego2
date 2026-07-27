@@ -1,8 +1,12 @@
 /*
  * server/index.js — Serveur unique du projet fusionné "elfuego".
- * Sert le menu d'accueil (choix du jeu) ainsi que les deux jeux :
- *   - /foot  : elfutbolistico (foot multijoueur, Socket.io)
- *   - /tir   : Bloc Ops (FPS multijoueur, WebSocket brut sur /tir-ws)
+ * Sert le menu d'accueil (choix du jeu) ainsi que les jeux :
+ *   - /foot       : elfutbolistico (foot multijoueur, Socket.io)
+ *   - /tir        : Bloc Ops (FPS multijoueur, WebSocket brut sur /tir-ws)
+ *   - /colorhunt  : Color Hunt (solo, caméra)
+ *   - /racing     : El Muerto Racing (solo)
+ *   - /tanks      : El Muerto Tanks (solo contre bots)
+ *   - /sumo       : El Muerto Sumo (solo contre bots)
  * Un seul serveur HTTP porte les deux : Socket.io et `ws` cohabitent sur le
  * même serveur en filtrant chacun sur son propre chemin d'upgrade.
  */
@@ -17,6 +21,9 @@ const QRCode = require('qrcode');
 
 const { attachFoot } = require('./foot');
 const { attachTir } = require('./tir');
+const { attachParty } = require('./party');
+const { attachArena } = require('./arena');
+const { attachColorhunt } = require('./colorhunt');
 
 // Détecte la première adresse IPv4 du réseau local (pour se connecter au tel).
 function getLanIp() {
@@ -41,6 +48,14 @@ app.use(express.static(PUBLIC_DIR));
 app.use('/foot', express.static(path.join(PUBLIC_DIR, 'foot')));
 // Jeu de tir
 app.use('/tir', express.static(path.join(PUBLIC_DIR, 'tir')));
+// Color Hunt (solo)
+app.use('/colorhunt', express.static(path.join(PUBLIC_DIR, 'colorhunt')));
+// El Muerto Racing (solo)
+app.use('/racing', express.static(path.join(PUBLIC_DIR, 'racing')));
+// El Muerto Tanks (solo contre bots)
+app.use('/tanks', express.static(path.join(PUBLIC_DIR, 'tanks')));
+// El Muerto Sumo (solo contre bots)
+app.use('/sumo', express.static(path.join(PUBLIC_DIR, 'sumo')));
 // Three.js servi en local (module ESM, jeu de foot) — pas de CDN, fonctionne hors-ligne
 app.use('/vendor/three', express.static(path.join(__dirname, '..', 'node_modules', 'three', 'build')));
 app.use('/vendor/three-addons', express.static(path.join(__dirname, '..', 'node_modules', 'three', 'examples', 'jsm')));
@@ -54,8 +69,11 @@ const PUBLIC_URL = process.env.PUBLIC_URL ? process.env.PUBLIC_URL.replace(/\/$/
 let ACTIVE_PORT = PORT; // port réellement utilisé (peut changer si occupé)
 const gameUrl = () => PUBLIC_URL || `http://${LAN_IP}:${ACTIVE_PORT}`;
 
-attachFoot(app, io, { gameUrl });
-attachTir(server);
+const party = attachParty(io);
+attachFoot(app, io, { gameUrl, reportGameResult: party.reportGameResult });
+attachTir(server, { reportGameResult: party.reportGameResult });
+attachArena(server, { reportGameResult: party.reportGameResult });
+attachColorhunt(io, { reportGameResult: party.reportGameResult });
 
 // Démarre l'écoute ; si le port est occupé, tente automatiquement le suivant.
 function startListening(port) {

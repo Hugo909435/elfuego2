@@ -26,6 +26,14 @@ const sessionToken = getSessionToken();
 const socket = window.io({ auth: { token: sessionToken } });
 const $ = (id) => document.getElementById(id);
 
+// Arrivée depuis le hub multijoueur (party) : salon/équipe déjà choisis
+// ailleurs, on rejoint directement sans passer par l'écran d'accueil.
+const partyParams = new URLSearchParams(location.search);
+const PARTY_ROOM = partyParams.get('room') || null;
+const PARTY_PID = partyParams.get('pid') || '';
+const PARTY_NAME = partyParams.get('name') || '';
+const PARTY_TEAM = partyParams.get('team') || '';
+
 // État local
 let myName = 'Joueur', myTeam = null, roomCode = null, isHost = false;
 
@@ -99,6 +107,15 @@ $('btn-join').onclick = () => {
     else $('home-error').textContent = res.error || 'Erreur';
   });
 };
+
+// Arrivée depuis la party : on rejoint directement le salon partagé (créé au
+// besoin) avec l'équipe déjà choisie dans le hub, sans passer par l'accueil.
+if (PARTY_ROOM) {
+  myName = PARTY_NAME || 'Joueur';
+  socket.emit('partyEnter', { code: PARTY_ROOM, name: myName, team: PARTY_TEAM }, (res) => {
+    if (res && res.ok) { roomCode = res.code; show('lobby'); }
+  });
+}
 
 // ==========================================================================
 // LOBBY
@@ -188,7 +205,16 @@ function showEnd(snap) {
   if (snap.score.a > snap.score.b) res = 'Victoire équipe A';
   else if (snap.score.b > snap.score.a) res = 'Victoire équipe B';
   $('end-result').textContent = res;
-  $('btn-return').style.display = isHost ? 'block' : 'none';
+  if (PARTY_ROOM) {
+    $('btn-return').style.display = 'none';
+    $('end-party-wait').style.display = 'block';
+    $('end-party-wait').textContent = 'Retour au tournoi…';
+    setTimeout(() => {
+      location.href = `/?room=${encodeURIComponent(PARTY_ROOM)}&pid=${encodeURIComponent(PARTY_PID)}&name=${encodeURIComponent(PARTY_NAME)}`;
+    }, 3500);
+  } else {
+    $('btn-return').style.display = isHost ? 'block' : 'none';
+  }
   setTimeout(() => show('end'), 1500);
 }
 

@@ -17,7 +17,7 @@ const { FORMATS, DIFFICULTY, PHYS } = S;
  * @param {import('socket.io').Server} io
  * @param {{ gameUrl: () => string }} opts
  */
-function attachFoot(app, io, { gameUrl }) {
+function attachFoot(app, io, { gameUrl, reportGameResult }) {
   // Page /qr : affiche le QR code en grand pour scanner avec un téléphone.
   app.get('/qr', async (req, res) => {
     try {
@@ -74,6 +74,7 @@ function attachFoot(app, io, { gameUrl }) {
       this.state = 'lobby';     // lobby | playing | ended
       this.match = null;
       this.loop = null;
+      this.partyCode = null;    // code de la party d'origine, si lancé depuis le hub
     }
 
     addMember(socketId, name, token) {
@@ -106,9 +107,14 @@ function attachFoot(app, io, { gameUrl }) {
       };
     }
 
-    onMatchEnd() {
+    onMatchEnd(match) {
       this.state = 'ended';
       this.stopLoop();
+      if (this.partyCode && reportGameResult) {
+        const { a, b } = match.score;
+        const winner = a === b ? null : (a > b ? 'A' : 'B');
+        reportGameResult(this.partyCode, 'foot', winner);
+      }
     }
 
     stopLoop() {
@@ -238,6 +244,30 @@ function attachFoot(app, io, { gameUrl }) {
       if (room.state === 'playing') return cb && cb({ ok: false, error: 'Match déjà en cours' });
       joinRoom(socket, room, name);
       cb && cb({ ok: true, code });
+    });
+
+    // Arrivée depuis la party (hub multijoueur) : rejoint le salon partagé,
+    // le crée s'il n'existe pas encore, et applique directement l'équipe déjà
+    // choisie dans le hub. Idempotent si le joueur a déjà un salon (reprise
+    // de session via attemptResume, qui peut arriver avant ou après ceci).
+    socket.on('partyEnter', ({ code, name, team } = {}, cb) => {
+      if (socket.data.room) return cb && cb({ ok: true, code: socket.data.room });
+      code = (code || '').toUpperCase().trim();
+      if (!code) return cb && cb({ ok: false, error: 'Code manquant' });
+      let room = rooms.get(code);
+      if (!room) {
+        room = new Room(code, socket.id);
+        room.partyCode = code;
+        rooms.set(code, room);
+      }
+      if (room.state === 'playing') return cb && cb({ ok: false, error: 'Match déjà en cours' });
+      joinRoom(socket, room, name);
+      if (team === 'A' || team === 'B') {
+        const m = room.members.get(socket.id);
+        if (m) { m.team = team; m.ready = false; }
+        broadcastLobby(room);
+      }
+      cb && cb({ ok: true, code: room.code });
     });
 
     function joinRoom(socket, room, name) {

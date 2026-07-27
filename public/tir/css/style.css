@@ -201,7 +201,15 @@ html, body { width:100%; height:100%; overflow:hidden; background:#000; touch-ac
 #hud.killcam-on #kd, #hud.killcam-on #radar, #hud.killcam-on #scores,
 #hud.killcam-on #reloadRing, #hud.killcam-on #protection, #hud.killcam-on #scope { display:none; }
 
-/* ===== Contrôles mobile ===== */
+/* ===== Contrôles mobile =====
+   Disposition en deux grappes par pouce, espacées d'au moins ~15-25px pour éviter
+   les appuis fantômes, et groupées par fréquence d'usage :
+   - pouce droit (grappe autour du joystick de visée) : TIR (gros, prioritaire),
+     ADS et SAUT juste au-dessus, RECHARGE et ARME encore au-dessus (actions
+     ponctuelles, pas besoin d'être sous le pouce en permanence) ;
+   - pouce gauche (autour du joystick de déplacement) : uniquement GRENADE et
+     ÉQUIPEMENT, actions rares, décalées loin au-dessus du joystick pour ne
+     jamais interférer avec le déplacement. */
 #mobile { position:fixed; inset:0; z-index:20; pointer-events:none; }
 #mobile > * { pointer-events:auto; }
 .stick { position:absolute; width:120px; height:120px; border-radius:50%;
@@ -212,18 +220,22 @@ html, body { width:100%; height:100%; overflow:hidden; background:#000; touch-ac
 #stick-look { right:calc(20px + env(safe-area-inset-right)); bottom:calc(50px + env(safe-area-inset-bottom)); }
 #mobile button { position:absolute; border:none; border-radius:50%; color:#fff; font-weight:900;
   background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.35); }
-#btn-fire { right:calc(150px + env(safe-area-inset-right)); bottom:calc(80px + env(safe-area-inset-bottom));
-  width:84px; height:84px; font-size:18px; background:rgba(226,60,60,.55); }
-#btn-ads { right:calc(46px + env(safe-area-inset-right)); bottom:calc(185px + env(safe-area-inset-bottom));
-  width:58px; height:58px; font-size:14px; }
+
+/* -- pouce droit -- */
+#btn-fire { right:calc(165px + env(safe-area-inset-right)); bottom:calc(90px + env(safe-area-inset-bottom));
+  width:100px; height:100px; font-size:19px; background:rgba(226,60,60,.55); }
+#btn-ads { right:calc(90px + env(safe-area-inset-right)); bottom:calc(205px + env(safe-area-inset-bottom));
+  width:60px; height:60px; font-size:14px; }
 #btn-ads.on { background:rgba(46,109,246,.7); }
-#btn-jump { right:calc(160px + env(safe-area-inset-right)); bottom:calc(185px + env(safe-area-inset-bottom));
-  width:58px; height:58px; font-size:12px; }
-#btn-reload { left:calc(160px + env(safe-area-inset-left)); bottom:calc(70px + env(safe-area-inset-bottom));
-  width:52px; height:52px; font-size:16px; }
-#btn-nade { left:calc(160px + env(safe-area-inset-left)); bottom:calc(135px + env(safe-area-inset-bottom));
-  width:52px; height:52px; font-size:18px; }
-#btn-weapon { right:calc(46px + env(safe-area-inset-right)); bottom:calc(80px + env(safe-area-inset-bottom));
-  width:58px; height:58px; font-size:11px; }
-#btn-loadout { left:calc(160px + env(safe-area-inset-left)); bottom:calc(200px + env(safe-area-inset-bottom));
-  width:52px; height:52px; font-size:18px; }
+#btn-jump { right:calc(205px + env(safe-area-inset-right)); bottom:calc(210px + env(safe-area-inset-bottom));
+  width:56px; height:56px; font-size:12px; }
+#btn-reload { right:calc(90px + env(safe-area-inset-right)); bottom:calc(280px + env(safe-area-inset-bottom));
+  width:54px; height:54px; font-size:16px; }
+#btn-weapon { right:calc(200px + env(safe-area-inset-right)); bottom:calc(285px + env(safe-area-inset-bottom));
+  width:50px; height:50px; font-size:11px; }
+
+/* -- pouce gauche -- */
+#btn-nade { left:calc(20px + env(safe-area-inset-left)); bottom:calc(200px + env(safe-area-inset-bottom));
+  width:54px; height:54px; font-size:18px; }
+#btn-loadout { left:calc(20px + env(safe-area-inset-left)); bottom:calc(270px + env(safe-area-inset-bottom));
+  width:50px; height:50px; font-size:18px; }

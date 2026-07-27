@@ -47,6 +47,7 @@ const Net = (() => {
 
     create(name, weapon) { send({ t: 'create', name, weapon }); },
     join(code, name, weapon) { send({ t: 'join', code, name, weapon }); },
+    partyEnter(code, name, weapon, team) { send({ t: 'partyEnter', code, name, weapon, team }); },
     start() { send({ t: 'start' }); },
     // état de mouvement ~15 Hz : pos, yaw, pitch de visée, accroupi, vitesse, arme, rechargement
     state(pos, yaw, aim, crouch, spd, weapon, reloading) {
